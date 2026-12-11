@@ -1,0 +1,95 @@
+### Ambulanta API – ručno testiranje (Visual Studio 2022 / Rider / VS Code REST Client)
+@host = http://localhost:5080
+
+### 1) Prijava kao lekar
+# @name loginLekar
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "petar.petrovic@ambulanta.local", "lozinka": "Lekar123!" }
+
+###
+@token = {{loginLekar.response.body.$.token}}
+
+### 2) Prijava kao admin (audit log je samo za admina)
+# @name loginAdmin
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "admin@ambulanta.local", "lozinka": "Admin123!" }
+
+###
+@adminToken = {{loginAdmin.response.body.$.token}}
+
+### Ko sam ja (claim-ovi iz tokena)
+GET {{host}}/api/auth/ja
+Authorization: Bearer {{token}}
+
+### Lekari i lekovi
+GET {{host}}/api/lekari
+Authorization: Bearer {{token}}
+
+###
+GET {{host}}/api/lekovi
+Authorization: Bearer {{token}}
+
+### Novi pacijent
+# @name noviPacijent
+POST {{host}}/api/pacijenti
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "ime": "Marko",
+  "prezime": "Marković",
+  "jmbg": "0101990710001",
+  "datumRodjenja": "1990-01-01",
+  "telefon": "064 123 4567",
+  "email": "marko@example.com",
+  "adresa": "Bulevar oslobođenja 1, Novi Sad"
+}
+
+###
+@pacijentId = {{noviPacijent.response.body.$.id}}
+
+### Izmena pacijenta
+PUT {{host}}/api/pacijenti/{{pacijentId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "ime": "Marko",
+  "prezime": "Marković",
+  "jmbg": "0101990710001",
+  "datumRodjenja": "1990-01-01",
+  "telefon": "065 999 0000",
+  "email": "marko@example.com",
+  "adresa": "Futoška 10, Novi Sad"
+}
+
+### Neispravan zahtev -> 400 sa greškama validacije
+POST {{host}}/api/pacijenti
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "ime": "", "prezime": "X", "jmbg": "123", "datumRodjenja": "2999-01-01" }
+
+### Istorija izmena jednog pacijenta (admin)
+GET {{host}}/api/audit-log/Pacijent/{{pacijentId}}
+Authorization: Bearer {{adminToken}}
+
+### Poslednjih 50 audit zapisa (admin)
+GET {{host}}/api/audit-log?take=50
+Authorization: Bearer {{adminToken}}
+
+### ExecuteUpdate – izmena koju interceptor NE vidi (admin)
+POST {{host}}/api/pregledi/zavrsi-zakazane?pre=2100-01-01
+Authorization: Bearer {{adminToken}}
+
+### Režim audita i reset baze za eksperiment (admin, samo Development)
+GET {{host}}/api/dev/info
+Authorization: Bearer {{adminToken}}
+
+###
+POST {{host}}/api/dev/reset
+Authorization: Bearer {{adminToken}}

@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Ambulanta.Domain/Ambulanta.Domain.csproj" />
+    <Project Path="src/Ambulanta.Application/Ambulanta.Application.csproj" />
+    <Project Path="src/Ambulanta.Infrastructure/Ambulanta.Infrastructure.csproj" />
+    <Project Path="src/Ambulanta.Api/Ambulanta.Api.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Ambulanta.Experiment/Ambulanta.Experiment.csproj" />
+  </Folder>
+</Solution>
