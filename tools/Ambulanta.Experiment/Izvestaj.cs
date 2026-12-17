@@ -1,25 +1,36 @@
 using System.Globalization;
 using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
 
 namespace Ambulanta.Experiment;
 
-/// <summary>Piše rezultate u Markdown (za dokumentaciju/prezentaciju) i CSV (za Excel).</summary>
+/// <summary>Markdown i CSV: ocene i vremena. JSON: sadržaj audit loga, isti oblik kao GET /api/audit-log.</summary>
 public static class Izvestaj
 {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
+    // Isti oblik kao odgovor API-ja: camelCase imena, slova č, ć, š, ž, đ bez \u escape-a, uvučeno.
+    private static readonly JsonSerializerOptions JsonOpcije = new(JsonSerializerDefaults.Web)
+    {
+        WriteIndented = true,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    };
+
     public static string[] Sacuvaj(
         string folder, string rezim, string baseUrl,
-        List<List<RezultatOperacije>> ponavljanja, List<BonusRezultat> bonus)
+        List<List<RezultatOperacije>> ponavljanja, List<BonusRezultat> bonus, List<AuditRed> auditLog)
     {
         Directory.CreateDirectory(folder);
         var oznaka = $"{rezim}_{DateTime.Now:yyyyMMdd_HHmmss}";
         var md = Path.Combine(folder, $"rezultati_{oznaka}.md");
         var csv = Path.Combine(folder, $"rezultati_{oznaka}.csv");
+        var json = Path.Combine(folder, $"auditlog_{oznaka}.json");
 
         File.WriteAllText(md, Markdown(rezim, baseUrl, ponavljanja, bonus), new UTF8Encoding(true));
         File.WriteAllText(csv, Csv(rezim, ponavljanja), new UTF8Encoding(true));
-        return [md, csv];
+        File.WriteAllText(json, JsonSerializer.Serialize(auditLog, JsonOpcije), new UTF8Encoding(false));
+        return [md, csv, json];
     }
 
     private static string Markdown(string rezim, string baseUrl, List<List<RezultatOperacije>> p, List<BonusRezultat> bonus)

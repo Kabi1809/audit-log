@@ -56,7 +56,21 @@ for (var i = 1; i <= ponavljanja; i++)
     Console.WriteLine();
 }
 
-var fajlovi = Izvestaj.Sacuvaj(izlaz, info.AuditRezim, baseUrl, svaPonavljanja, bonus);
+// Sadržaj audit loga posle poslednjeg ponavljanja: isto što admin vidi na GET /api/audit-log.
+var auditLog = (await api.Get<List<AuditRed>>("api/audit-log?take=1000", admin)).OrderBy(r => r.Id).ToList();
+
+Console.WriteLine($"── Audit log na kraju (ponavljanje {ponavljanja}, {auditLog.Count} redova) ─────────────");
+var rb = 0;
+foreach (var r in auditLog)
+{
+    rb++;
+    var korisnik = r.KorisnickoIme?.Split('@')[0] ?? "(nema)";
+    var detalj = r.IzmenjenaPolja ?? r.Opis ?? "";
+    Console.WriteLine($"{rb,2}. {r.Vreme:HH:mm:ss}  {korisnik,-18} {r.Entitet ?? "-",-9} {r.Akcija ?? "-",-10} {detalj}");
+}
+Console.WriteLine();
+
+var fajlovi = Izvestaj.Sacuvaj(izlaz, info.AuditRezim, baseUrl, svaPonavljanja, bonus, auditLog);
 Console.WriteLine("Izveštaj sačuvan:");
 foreach (var f in fajlovi) Console.WriteLine($"  {f}");
 
